@@ -4,6 +4,9 @@
  *   out    출고(판매)      재고 −  매출·청구·명세서·손익 포함
  *   self   자가소비        재고 −  매출·청구·명세서·손익 제외
  *   adjust 재고 조정(실사) 재고를 quantity 로 맞춤
+ *
+ * 반품은 따로 type 을 두지 않고 out 에 quantity 를 음수로 적는다(단가는 양수 그대로).
+ * 재고는 그만큼 늘고, 금액·원가는 음수가 되어 매출·청구·명세서·손익에서 자동으로 차감된다.
  */
 export type InventoryLogType = "in" | "out" | "self" | "adjust";
 
@@ -53,7 +56,8 @@ export function logBoxPrice(
 ): number | null {
   const boxQty = Number(boxQuantity) || 1;
   const qty = Number(log.quantity) || 0;
-  if (log.amount == null || boxQty <= 1 || qty <= 0 || qty % boxQty !== 0) return null;
+  // 반품(음수 수량)도 박스 수·금액이 함께 음수라 박스 단가는 양수로 나온다
+  if (log.amount == null || boxQty <= 1 || qty === 0 || qty % boxQty !== 0) return null;
   const boxes = qty / boxQty;
   const amount = Number(log.amount) || 0;
   return amount % boxes === 0 ? amount / boxes : null;

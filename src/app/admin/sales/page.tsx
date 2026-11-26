@@ -22,6 +22,7 @@ import {
   CalendarDays,
   List,
   PackageMinus,
+  Undo2,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -46,16 +47,18 @@ interface SaleItem {
   quantity: number;
   unit_price: number;
   box_quantity: number; // 1이면 낱개, >1이면 박스 판매
+  /** 반품 줄. 수량은 양수로 입력받고 저장할 때 음수로 바꾼다 (재고 복귀 + 매출 차감) */
+  isReturn: boolean;
 }
 
 let itemKeyCounter = 0;
 
 function newItem(): SaleItem {
-  return { key: ++itemKeyCounter, type: "product", product_id: "", product_name: "", unit: "", quantity: 1, unit_price: 0, box_quantity: 1 };
+  return { key: ++itemKeyCounter, type: "product", product_id: "", product_name: "", unit: "", quantity: 1, unit_price: 0, box_quantity: 1, isReturn: false };
 }
 
 function newManualItem(): SaleItem {
-  return { key: ++itemKeyCounter, type: "manual", product_id: "", product_name: "", unit: "식", quantity: 1, unit_price: 0, box_quantity: 1 };
+  return { key: ++itemKeyCounter, type: "manual", product_id: "", product_name: "", unit: "식", quantity: 1, unit_price: 0, box_quantity: 1, isReturn: false };
 }
 
 export default function SalesPage() {
@@ -292,9 +295,9 @@ export default function SalesPage() {
   }
 
   // 합계
-  const formTotal = useMemo(() => {
-    return formItems.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
-  }, [formItems]);
+  // 반품 줄은 판매에서만 의미가 있다 (자가소비에서는 무시)
+  const itemSign = (item: SaleItem) => (formKind === "out" && item.isReturn ? -1 : 1);
+  const formTotal = formItems.reduce((sum, item) => sum + itemSign(item) * item.quantity * item.unit_price, 0);
 
   function resetForm() {
     setFormDate(todayKST());
@@ -344,9 +347,10 @@ export default function SalesPage() {
         product_id: "",
         product_name: log.reason || "",
         unit: "식",
-        quantity: log.quantity,
+        quantity: Math.abs(log.quantity),
         unit_price: log.unit_price,
         box_quantity: 1,
+        isReturn: log.quantity < 0,
       }]);
     } else {
       // 박스 상품이라도 수량이 박스 입수로 나누어떨어지지 않으면 낱개로 연다.
@@ -358,10 +362,12 @@ export default function SalesPage() {
         product_id: log.product_id || "",
         product_name: prod?.name || "",
         unit: asBox ? "박스" : (prod?.unit || ""),
-        quantity: asBox ? log.quantity / boxQty : log.quantity,
+        // 반품(음수 수량)은 양수로 열고 반품 표시만 켠다
+        quantity: Math.abs(asBox ? log.quantity / boxQty : log.quantity),
         // 박스 금액이 따로 기록된 판매는 그 박스 단가 그대로 연다 (개당 단가 × 입수는 반올림된 값)
         unit_price: asBox ? (logBoxPrice(log, boxQty) ?? log.unit_price * boxQty) : log.unit_price,
         box_quantity: asBox ? boxQty : 1,
+        isReturn: log.quantity < 0,
       }]);
     }
 
@@ -389,11 +395,14 @@ export default function SalesPage() {
 
     for (const item of validItems) {
       // 실제 개수: 박스 판매면 박스 수 × 박스당 수량
-      const actualQty = item.box_quantity > 1 ? item.quantity * item.box_quantity : item.quantity;
+      // 반품 줄은 수량·금액을 음수로 적는다 → 재고가 늘고 매출이 차감된다 (단가는 양수 그대로)
+      const sign = itemSign(item);
+      const isReturn = sign < 0;
+      const actualQty = sign * (item.box_quantity > 1 ? item.quantity * item.box_quantity : item.quantity);
       // 개당 단가(정수). 박스 단가가 입수로 나누어떨어지지 않으면 반올림된 참고값이 된다.
       const eaPrice = item.box_quantity > 1 ? Math.round(item.unit_price / item.box_quantity) : (item.unit_price || 0);
       // 입력한 금액(수량 × 입력 단가). 개당 단가로는 이 금액이 나오지 않을 때만 amount 에 그대로 남긴다.
-      const lineAmount = item.quantity * (item.unit_price || 0);
+      const lineAmount = sign * item.quantity * (item.unit_price || 0);
       const exactAmount = lineAmount !== actualQty * eaPrice ? lineAmount : null;
 
       // 판매(출고) 또는 자가소비 로그
@@ -403,7 +412,9 @@ export default function SalesPage() {
         quantity: actualQty,
         reason: item.type === "manual"
           ? item.product_name
-          : (formNotes || (item.box_quantity > 1 ? `${item.quantity}박스` : null)),
+          : (formNotes || (isReturn
+              ? (item.box_quantity > 1 ? `반품 ${item.quantity}박스` : "반품")
+              : (item.box_quantity > 1 ? `${item.quantity}박스` : null))),
         company_id: formCompanyId || null,
         unit_price: eaPrice,
         amount: exactAmount,
@@ -1137,9 +1148,14 @@ export default function SalesPage() {
                                   자가소비
                                 </span>
                               )}
+                              {log.quantity < 0 && (
+                                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-sky-400/10 text-sky-400 text-[10px] font-medium align-middle">
+                                  반품
+                                </span>
+                              )}
                             </td>
                             <td className="px-4 py-3 text-text-secondary">{log.companies?.name || "-"}</td>
-                            <td className={`px-4 py-3 text-right font-bold ${self ? "text-violet-400" : "text-red-400"}`}>
+                            <td className={`px-4 py-3 text-right font-bold ${self ? "text-violet-400" : log.quantity < 0 ? "text-sky-400" : "text-red-400"}`}>
                               {formatNumber(log.quantity)}
                               <span className="text-text-muted font-normal text-xs ml-1">
                                 {log.products?.unit || (isManual ? "식" : "")}
@@ -1157,7 +1173,9 @@ export default function SalesPage() {
                                   {amount > 0 ? `${formatNumber(amount)}원` : "-"}
                                   <span className="block text-[10px] font-normal text-text-muted">매출 제외</span>
                                 </span>
-                              ) : amount > 0 ? `${formatNumber(amount)}원` : "-"}
+                              ) : amount !== 0 ? (
+                                <span className={amount < 0 ? "text-sky-400" : undefined}>{formatNumber(amount)}원</span>
+                              ) : "-"}
                             </td>
                             <td className="px-4 py-3 text-center">
                               <div className="flex items-center justify-center gap-1">
@@ -1302,7 +1320,7 @@ export default function SalesPage() {
                 <p className="text-xs text-text-muted">
                   {formKind === "self"
                     ? "재고만 차감되고 매출·청구·거래명세서·손익에서 제외됩니다. 재고 수불 현황에서 확인할 수 있습니다."
-                    : "매출로 집계되어 청구·거래명세서 대상이 됩니다."}
+                    : "매출로 집계되어 청구·거래명세서 대상이 됩니다. 반품은 품목 줄의 '반품'을 누르세요."}
                 </p>
               </div>
 
@@ -1374,9 +1392,11 @@ export default function SalesPage() {
                     <div
                       key={item.key}
                       className={`rounded-xl border p-3 ${
-                        item.type === "manual"
-                          ? "border-yellow-500/30 bg-yellow-500/5"
-                          : "border-border bg-bg-dark"
+                        itemSign(item) < 0
+                          ? "border-sky-500/40 bg-sky-500/5"
+                          : item.type === "manual"
+                            ? "border-yellow-500/30 bg-yellow-500/5"
+                            : "border-border bg-bg-dark"
                       }`}
                     >
                       <div className="flex items-start gap-2">
@@ -1437,9 +1457,26 @@ export default function SalesPage() {
                         </div>
 
                         {/* 금액 */}
-                        <div className="w-28 text-right py-2 text-sm font-bold text-accent">
-                          {formatNumber(item.quantity * item.unit_price)}원
+                        <div className={`w-28 text-right py-2 text-sm font-bold ${itemSign(item) < 0 ? "text-sky-400" : "text-accent"}`}>
+                          {formatNumber(itemSign(item) * item.quantity * item.unit_price)}원
                         </div>
+
+                        {/* 반품 전환 (판매에서만) */}
+                        {formKind === "out" && (
+                          <button
+                            type="button"
+                            onClick={() => updateItem(idx, { isReturn: !item.isReturn })}
+                            aria-pressed={item.isReturn}
+                            title={item.isReturn ? "반품 해제 (일반 판매로)" : "반품으로 등록 (재고 복귀 · 매출 차감)"}
+                            className={`inline-flex items-center gap-1 px-2 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                              item.isReturn
+                                ? "bg-sky-500/20 text-sky-300"
+                                : "text-text-muted hover:text-sky-400 hover:bg-sky-400/10"
+                            }`}
+                          >
+                            <Undo2 size={12} /> 반품
+                          </button>
+                        )}
 
                         {/* 삭제 */}
                         <button
@@ -1480,13 +1517,18 @@ export default function SalesPage() {
                             {isBox && item.quantity > 0 && (
                               <span>= {formatNumber(item.quantity * boxQty)}개</span>
                             )}
+                            {itemSign(item) < 0 && item.quantity > 0 && (
+                              <span className="text-sky-400">
+                                반품 · 재고 +{formatNumber(item.quantity * boxQty)}개 복귀, 매출 차감
+                              </span>
+                            )}
                           </div>
                         );
                       })()}
 
                       {item.type === "manual" && (
                         <div className="flex items-center gap-1 mt-1.5 ml-1 text-xs text-yellow-500/70">
-                          <PenLine size={10} /> 수작업 항목 (재고 차감 없음)
+                          <PenLine size={10} /> 수작업 항목 ({itemSign(item) < 0 ? "매출 차감 · 재고 변동 없음" : "재고 차감 없음"})
                         </div>
                       )}
                     </div>

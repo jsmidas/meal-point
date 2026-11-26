@@ -440,7 +440,7 @@ export default function StatementDetailPage() {
                         className="w-full px-2 py-1.5 rounded-lg border border-border bg-bg-dark text-text-primary text-sm text-center focus:outline-none focus:border-primary" />
                     </td>
                     <td className="px-2 py-1.5">
-                      <input type="number" min={0} value={item.quantity}
+                      <input type="number" value={item.quantity}
                         onChange={(e) => updateEditItem(i, "quantity", Number(e.target.value))}
                         className="w-full px-2 py-1.5 rounded-lg border border-border bg-bg-dark text-text-primary text-sm text-right focus:outline-none focus:border-primary" />
                     </td>

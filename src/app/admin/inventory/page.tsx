@@ -739,9 +739,11 @@ export default function InventoryPage() {
                   const kind = asLogType(log.type);
                   const unitPrice = log.unit_price || 0;
                   const amount = logAmount(log);
-                  const sign = kind === "in" ? "+" : kind === "adjust" ? "=" : "-";
+                  // 반품: 출고(판매)에 수량이 음수로 적힌 기록 → 재고가 늘어난다
+                  const isReturn = kind === "out" && log.quantity < 0;
+                  const sign = kind === "in" || isReturn ? "+" : kind === "adjust" ? "=" : "-";
                   const qtyColor =
-                    kind === "in"
+                    kind === "in" || isReturn
                       ? "text-emerald-400"
                       : kind === "self"
                         ? "text-violet-400"
@@ -758,7 +760,7 @@ export default function InventoryPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${INVENTORY_LOG_TYPE_BADGE[kind]}`}>
-                          {logTypeLabel(kind)}
+                          {isReturn ? "반품" : logTypeLabel(kind)}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-text-primary font-medium">
@@ -769,13 +771,13 @@ export default function InventoryPage() {
                       </td>
                       <td className={`px-4 py-3 text-right font-bold ${qtyColor}`}>
                         {sign}
-                        {formatNumber(log.quantity)}
+                        {formatNumber(isReturn ? -log.quantity : log.quantity)}
                       </td>
                       <td className="px-4 py-3 text-right text-text-secondary">
                         {unitPrice > 0 ? formatNumber(unitPrice) : "-"}
                       </td>
                       <td className="px-4 py-3 text-right text-text-secondary">
-                        {amount > 0 ? formatNumber(amount) : "-"}
+                        {amount !== 0 ? formatNumber(amount) : "-"}
                       </td>
                       <td className="px-4 py-3 text-right text-text-muted text-xs hidden md:table-cell">
                         {(() => {

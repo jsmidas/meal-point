@@ -68,7 +68,8 @@ export function salesLogsToStatementItems(logs: SalesLogForImport[]): ImportedSt
 
     const productKey = log.product_id || `manual_${log.reason || "기타"}`;
     const priceKey = lumpSum ? `lump${index}` : boxPrice !== null ? `box${boxPrice}` : `ea${eaPrice}`;
-    const key = `${productKey}@${priceKey}`;
+    // 반품(음수 수량)은 판매와 상계하지 않고 별도 줄로 적는다
+    const key = `${productKey}@${priceKey}${qty < 0 ? "@return" : ""}`;
     const g = groups.get(key);
     if (g) {
       g.totalEa += qty;
@@ -95,7 +96,7 @@ export function salesLogsToStatementItems(logs: SalesLogForImport[]): ImportedSt
       items.push({
         product_id: g.productId,
         product_name: g.name,
-        specification: `${g.totalEa}${g.unit}`,
+        specification: `${g.totalEa < 0 ? "반품 · " : ""}${Math.abs(g.totalEa)}${g.unit}`,
         unit: "식",
         quantity: 1,
         unit_price: g.amount,
@@ -106,12 +107,14 @@ export function salesLogsToStatementItems(logs: SalesLogForImport[]): ImportedSt
 
     // 박스 단가로 모은 줄은 모든 기록이 박스 단위이므로 항상 나누어떨어진다
     const wholeBoxes = g.boxQty > 1 && g.totalEa % g.boxQty === 0;
+    const isReturn = g.totalEa < 0;
+    const absEa = Math.abs(g.totalEa);
 
     if (wholeBoxes) {
       items.push({
         product_id: g.productId,
         product_name: g.name,
-        specification: `1박스/${g.boxQty}${g.unit}`,
+        specification: `${isReturn ? "반품 · " : ""}1박스/${g.boxQty}${g.unit}`,
         unit: "박스",
         quantity: g.totalEa / g.boxQty,
         unit_price: g.boxPrice ?? g.eaPrice * g.boxQty,
@@ -123,9 +126,10 @@ export function salesLogsToStatementItems(logs: SalesLogForImport[]): ImportedSt
         product_name: g.name,
         // 박스 상품인데 낱개로 적은 경우, 몇 박스 몇 개인지 규격란에 남긴다
         specification:
-          g.boxQty > 1
-            ? `낱개 (${Math.floor(g.totalEa / g.boxQty)}박스+${g.totalEa % g.boxQty}${g.unit}, 1박스/${g.boxQty}${g.unit})`
-            : "",
+          (isReturn ? "반품" : "") +
+          (g.boxQty > 1
+            ? `${isReturn ? " · " : ""}낱개 (${Math.floor(absEa / g.boxQty)}박스+${absEa % g.boxQty}${g.unit}, 1박스/${g.boxQty}${g.unit})`
+            : ""),
         unit: g.unit,
         quantity: g.totalEa,
         unit_price: g.eaPrice,

@@ -716,7 +716,7 @@ function NewStatementForm() {
                   <div className="lg:col-span-1">
                     <input
                       type="number"
-                      min={1}
+                      // 반품 줄은 수량이 음수다 (판매 불러오기) — 하한을 두지 않는다
                       value={item.quantity}
                       onChange={(e) =>
                         updateItem(i, "quantity", Number(e.target.value))
