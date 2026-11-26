@@ -783,7 +783,7 @@ export default function InventoryPage() {
                         {(() => {
                           const prod = products.find((p) => p.id === log.product_id);
                           const bq = prod?.box_quantity ?? 1;
-                          return bq > 1 ? `${(log.quantity / bq).toFixed(1)}박스` : "-";
+                          return bq > 1 ? `${((isReturn ? -log.quantity : log.quantity) / bq).toFixed(1)}박스` : "-";
                         })()}
                       </td>
                       <td className="px-4 py-3 text-text-muted text-xs">{log.reason || "-"}</td>
