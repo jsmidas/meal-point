@@ -113,10 +113,10 @@ export default function AccountsPage() {
     loadPending();
   }, [readAccounts, loadCompanies, loadPending]);
 
-  // 등록증: 계정 본인이 올린 것, 없으면 같은 거래처의 다른 회원이 올린 것
+  // 등록증: 계정 본인이 올린 것, 없으면 그 거래처의 등록증(관리자가 올린 것 또는 다른 회원이 올린 것)
   const certs = useBizCertIndex();
-  const certMemberOf = (a: Account) =>
-    certs.byMember.has(a.id) ? a.id : (a.company_id && certs.byCompany.get(a.company_id)) || null;
+  const certRefOf = (a: Account) =>
+    certs.byMember.get(a.id) || (a.company_id && certs.byCompany.get(a.company_id)) || null;
 
   async function handleApprove(m: PendingMember) {
     const choice = approveChoice[m.id] ?? NEW_COMPANY;
@@ -341,7 +341,7 @@ export default function AccountsPage() {
                     <td className="px-4 py-3 text-text-muted text-xs">{m.approval_requested_at ? new Date(m.approval_requested_at).toLocaleDateString("ko-KR") : "-"}</td>
                     <td className="px-4 py-3">
                       {m.biz_cert_path ? (
-                        <BizCertButton memberId={m.id} title={m.company_name || m.name} index={certs} />
+                        <BizCertButton certRef={m.id} title={m.company_name || m.name} index={certs} />
                       ) : (
                         <span className="text-xs text-red-400">미제출</span>
                       )}
@@ -505,7 +505,7 @@ export default function AccountsPage() {
                     </select>
                   </td>
                   <td className="px-4 py-3">
-                    <BizCertButton memberId={certMemberOf(a)} title={a.companies?.name || a.name} index={certs} />
+                    <BizCertButton certRef={certRefOf(a)} title={a.companies?.name || a.name} index={certs} />
                   </td>
                   <td className="px-4 py-3">
                     <span

@@ -34,12 +34,15 @@ export function validateCertFile(file: File): string | null {
   return null;
 }
 
-/** 업로드 후 버킷 내 경로를 돌려준다. */
-export async function uploadBizCert(admin: Admin, memberId: string, file: File): Promise<{ path: string } | { error: string }> {
+/**
+ * 업로드 후 버킷 내 경로를 돌려준다.
+ * @param folder 회원이 올리면 회원 id, 관리자가 거래처에 올리면 `company/<거래처 id>`
+ */
+export async function uploadBizCert(admin: Admin, folder: string, file: File): Promise<{ path: string } | { error: string }> {
   const invalid = validateCertFile(file);
   if (invalid) return { error: invalid };
   await ensureBizCertBucket(admin);
-  const path = `${memberId}/${Date.now()}.${EXT[file.type]}`;
+  const path = `${folder}/${Date.now()}.${EXT[file.type]}`;
   const { error } = await admin.storage
     .from(BIZ_CERT_BUCKET)
     .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });

@@ -3,11 +3,114 @@
 import { useState } from "react";
 import { dbInsert, dbUpdate } from "@/lib/db";
 import type { Company } from "@/lib/supabase/types";
-import { X } from "lucide-react";
+import { Trash2, Upload, X } from "lucide-react";
 import CompanyAccountsSection from "./CompanyAccountsSection";
+import { BizCertButton, isAdminUploaded, type BizCertIndex } from "@/components/admin/BizCert";
+
+/** 서버 제한(4MB)과 같게 — 더 큰 파일은 서버에 닿기 전에 거절돼 원인을 알 수 없는 오류가 된다 */
+const MAX_CERT_BYTES = 4 * 1024 * 1024;
+
+/**
+ * 사업자등록증 올리기·바꾸기·지우기 (거래처 수정 화면).
+ * 파일을 고르면 바로 올라가며, 거래처 정보 '수정' 버튼과는 따로 저장된다.
+ */
+function CompanyCertSection({ company, certs }: { company: Company; certs: BizCertIndex }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const certRef = certs.byCompany.get(company.id) || null;
+  const byAdmin = isAdminUploaded(certRef);
+
+  async function upload(file: File) {
+    setError(null);
+    if (file.size > MAX_CERT_BYTES) {
+      setError("파일 크기는 4MB 이하여야 합니다.");
+      return;
+    }
+    setBusy(true);
+    const fd = new FormData();
+    fd.append("company_id", company.id);
+    fd.append("cert", file);
+    try {
+      const res = await fetch("/api/admin/companies/cert", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.ok) certs.reload();
+      else setError(data.error || "올리지 못했습니다.");
+    } catch {
+      setError("올리지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    }
+    setBusy(false);
+  }
+
+  async function remove() {
+    if (!confirm(`'${company.name}'에 올린 사업자등록증을 지우시겠습니까?`)) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/companies/cert?company_id=${encodeURIComponent(company.id)}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.ok) certs.reload();
+      else setError(data.error || "지우지 못했습니다.");
+    } catch {
+      setError("지우지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div>
+      <span className="block text-sm text-text-secondary mb-1">사업자등록증</span>
+      <div className="flex items-center gap-4 rounded-xl border border-border bg-bg-dark px-4 py-3">
+        <BizCertButton certRef={certRef} title={company.name} index={certs} />
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-text-muted">
+            {!certRef
+              ? "등록된 사업자등록증이 없습니다."
+              : byAdmin
+                ? "관리자가 올린 등록증입니다. 눌러서 크게 볼 수 있습니다."
+                : "회원이 가입할 때 올린 등록증입니다. 새로 올리면 올린 파일이 대신 표시됩니다."}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <label
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-primary text-xs font-semibold transition-colors ${
+                busy ? "opacity-50 pointer-events-none" : "cursor-pointer hover:bg-primary/20"
+              }`}
+            >
+              <Upload size={14} /> {busy ? "처리 중..." : byAdmin ? "다른 파일로 바꾸기" : "등록증 올리기"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                className="sr-only"
+                disabled={busy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = ""; // 같은 파일을 다시 골라도 올라가게
+                  if (file) upload(file);
+                }}
+              />
+            </label>
+            {byAdmin && (
+              <button
+                type="button"
+                onClick={remove}
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-text-muted text-xs font-medium hover:text-red-400 hover:border-red-400/40 transition-colors disabled:opacity-50"
+              >
+                <Trash2 size={14} /> 지우기
+              </button>
+            )}
+            <span className="text-[11px] text-text-muted">JPG · PNG · WEBP · PDF, 4MB 이하</span>
+          </div>
+          {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface Props {
   company: Company | null;
+  /** 등록증 목록 (거래처 목록 화면과 같은 것을 써서, 올리면 목록의 축소 이미지도 바로 바뀐다) */
+  certs: BizCertIndex;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -28,7 +131,7 @@ const emptyForm = {
   is_active: true,
 };
 
-export default function CompanyModal({ company, onClose, onSaved }: Props) {
+export default function CompanyModal({ company, certs, onClose, onSaved }: Props) {
   const isEdit = !!company;
   const [form, setForm] = useState(
     company
@@ -176,6 +279,15 @@ export default function CompanyModal({ company, onClose, onSaved }: Props) {
               className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg-dark text-text-primary placeholder:text-text-muted focus:outline-none focus:border-primary transition-colors resize-none"
             />
           </div>
+
+          {/* 사업자등록증 — 저장된 거래처에만 올릴 수 있다 (파일을 거래처 id 아래에 둔다) */}
+          {isEdit ? (
+            <CompanyCertSection company={company!} certs={certs} />
+          ) : (
+            <p className="text-xs text-text-muted">
+              사업자등록증은 거래처를 등록한 뒤 수정 화면에서 올릴 수 있습니다.
+            </p>
+          )}
 
           {/* 발주 계정 — 편집 중인 판매처(또는 양쪽)에만 노출 */}
           {isEdit && form.company_type !== "supplier" && (

@@ -27,30 +27,60 @@ export async function GET(request: NextRequest) {
   const supabase = createAdminClient();
 
   // 사업자등록증 열람 (5분짜리 서명 URL)
-  const certMemberId = request.nextUrl.searchParams.get("cert");
-  if (certMemberId) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: m } = await (supabase.from("members") as any).select("biz_cert_path").eq("id", certMemberId).maybeSingle();
-    if (!m?.biz_cert_path) return NextResponse.json({ ok: false, error: "등록된 사업자등록증이 없습니다." }, { status: 404 });
-    const url = await bizCertSignedUrl(supabase, m.biz_cert_path);
-    return NextResponse.json({ ok: !!url, url, kind: certKind(m.biz_cert_path) });
+  // ?cert=<회원 id> 회원이 올린 것 / ?cert=c:<거래처 id> 관리자가 거래처에 올린 것
+  const certRef = request.nextUrl.searchParams.get("cert");
+  if (certRef) {
+    let path: string | null = null;
+    if (certRef.startsWith("c:")) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: c } = await (supabase.from("companies") as any).select("biz_cert_image_url").eq("id", certRef.slice(2)).maybeSingle();
+      path = c?.biz_cert_image_url || null;
+    } else {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: m } = await (supabase.from("members") as any).select("biz_cert_path").eq("id", certRef).maybeSingle();
+      path = m?.biz_cert_path || null;
+    }
+    if (!path) return NextResponse.json({ ok: false, error: "등록된 사업자등록증이 없습니다." }, { status: 404 });
+    const url = await bizCertSignedUrl(supabase, path);
+    return NextResponse.json({ ok: !!url, url, kind: certKind(path) });
   }
 
-  // 사업자등록증을 올린 회원 목록 (목록 화면의 '등록증' 표시용 — 파일 경로는 내려주지 않는다)
+  // 사업자등록증 목록 (목록 화면의 '등록증' 표시용 — 파일 경로는 내려주지 않는다)
+  //  - 회원이 올린 것: ref = 회원 id
+  //  - 관리자가 거래처에 올린 것: ref = c:<거래처 id>
   if (request.nextUrl.searchParams.get("certs")) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase.from("members") as any)
-      .select("id, company_id, biz_cert_path, approval_requested_at")
-      .not("biz_cert_path", "is", null)
-      .order("approval_requested_at", { ascending: false, nullsFirst: false });
+    const [memberRes, companyRes] = await Promise.all([
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase.from("members") as any)
+        .select("id, company_id, biz_cert_path, approval_requested_at")
+        .not("biz_cert_path", "is", null)
+        .order("approval_requested_at", { ascending: false, nullsFirst: false }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase.from("companies") as any).select("id, biz_cert_image_url").not("biz_cert_image_url", "is", null),
+    ]);
+    const error = memberRes.error || companyRes.error;
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-    const certs = await Promise.all(
-      (data || []).map(async (m: { id: string; company_id: string | null; biz_cert_path: string }) => ({
+
+    const rows: { ref: string; member_id: string | null; company_id: string | null; path: string }[] = [
+      ...(companyRes.data || []).map((c: { id: string; biz_cert_image_url: string }) => ({
+        ref: `c:${c.id}`,
+        member_id: null,
+        company_id: c.id,
+        path: c.biz_cert_image_url,
+      })),
+      ...(memberRes.data || []).map((m: { id: string; company_id: string | null; biz_cert_path: string }) => ({
+        ref: m.id,
         member_id: m.id,
         company_id: m.company_id,
-        kind: certKind(m.biz_cert_path),
+        path: m.biz_cert_path,
+      })),
+    ];
+    const certs = await Promise.all(
+      rows.map(async ({ path, ...row }) => ({
+        ...row,
+        kind: certKind(path),
         // 목록에 띄울 축소 이미지 (PDF 는 없음)
-        thumb: await bizCertThumbUrl(supabase, m.biz_cert_path).catch(() => null),
+        thumb: await bizCertThumbUrl(supabase, path).catch(() => null),
       })),
     );
     return NextResponse.json({ ok: true, certs });
