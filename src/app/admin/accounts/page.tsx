@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Company } from "@/lib/supabase/types";
+import { BizCertButton, useBizCertIndex } from "@/components/admin/BizCert";
 import {
-  FileText,
   KeyRound,
   Plus,
   Power,
@@ -113,12 +113,10 @@ export default function AccountsPage() {
     loadPending();
   }, [readAccounts, loadCompanies, loadPending]);
 
-  async function viewCert(m: PendingMember) {
-    const res = await fetch(`/api/admin/accounts?cert=${m.id}`);
-    const data = await res.json();
-    if (data.ok && data.url) window.open(data.url, "_blank", "noopener");
-    else setError(data.error || "사업자등록증을 열 수 없습니다.");
-  }
+  // 등록증: 계정 본인이 올린 것, 없으면 같은 거래처의 다른 회원이 올린 것
+  const certs = useBizCertIndex();
+  const certMemberOf = (a: Account) =>
+    certs.byMember.has(a.id) ? a.id : (a.company_id && certs.byCompany.get(a.company_id)) || null;
 
   async function handleApprove(m: PendingMember) {
     const choice = approveChoice[m.id] ?? NEW_COMPANY;
@@ -343,9 +341,7 @@ export default function AccountsPage() {
                     <td className="px-4 py-3 text-text-muted text-xs">{m.approval_requested_at ? new Date(m.approval_requested_at).toLocaleDateString("ko-KR") : "-"}</td>
                     <td className="px-4 py-3">
                       {m.biz_cert_path ? (
-                        <button onClick={() => viewCert(m)} className="inline-flex items-center gap-1 text-primary hover:underline">
-                          <FileText size={14} /> 보기
-                        </button>
+                        <BizCertButton memberId={m.id} title={m.company_name || m.name} />
                       ) : (
                         <span className="text-xs text-red-400">미제출</span>
                       )}
@@ -480,6 +476,7 @@ export default function AccountsPage() {
                 <th className="text-left px-4 py-3 text-text-secondary font-medium">아이디</th>
                 <th className="text-left px-4 py-3 text-text-secondary font-medium">담당자</th>
                 <th className="text-left px-4 py-3 text-text-secondary font-medium">연결 거래처</th>
+                <th className="text-left px-4 py-3 text-text-secondary font-medium">등록증</th>
                 <th className="text-left px-4 py-3 text-text-secondary font-medium">상태</th>
                 <th className="text-right px-4 py-3 text-text-secondary font-medium">관리</th>
               </tr>
@@ -506,6 +503,9 @@ export default function AccountsPage() {
                         </option>
                       ))}
                     </select>
+                  </td>
+                  <td className="px-4 py-3">
+                    <BizCertButton memberId={certMemberOf(a)} title={a.companies?.name || a.name} />
                   </td>
                   <td className="px-4 py-3">
                     <span

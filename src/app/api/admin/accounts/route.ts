@@ -12,6 +12,9 @@ export const runtime = "nodejs";
  * 인증은 서명된 세션 쿠키(requireAdmin)로 확인하고, 모든 변경은 audit_logs 에 남긴다.
  */
 
+/** 등록증 파일 종류 — 화면에서 이미지로 띄울지 PDF로 띄울지 정한다 */
+const certKind = (path: string): "pdf" | "image" => (/\.pdf$/i.test(path) ? "pdf" : "image");
+
 /** 이 화면에서 관리하는 계정 역할 */
 const MANAGED_ROLES = ["company", "admin"];
 
@@ -30,7 +33,25 @@ export async function GET(request: NextRequest) {
     const { data: m } = await (supabase.from("members") as any).select("biz_cert_path").eq("id", certMemberId).maybeSingle();
     if (!m?.biz_cert_path) return NextResponse.json({ ok: false, error: "등록된 사업자등록증이 없습니다." }, { status: 404 });
     const url = await bizCertSignedUrl(supabase, m.biz_cert_path);
-    return NextResponse.json({ ok: !!url, url });
+    return NextResponse.json({ ok: !!url, url, kind: certKind(m.biz_cert_path) });
+  }
+
+  // 사업자등록증을 올린 회원 목록 (목록 화면의 '등록증' 표시용 — 파일 경로는 내려주지 않는다)
+  if (request.nextUrl.searchParams.get("certs")) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase.from("members") as any)
+      .select("id, company_id, biz_cert_path, approval_requested_at")
+      .not("biz_cert_path", "is", null)
+      .order("approval_requested_at", { ascending: false, nullsFirst: false });
+    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    return NextResponse.json({
+      ok: true,
+      certs: (data || []).map((m: { id: string; company_id: string | null; biz_cert_path: string }) => ({
+        member_id: m.id,
+        company_id: m.company_id,
+        kind: certKind(m.biz_cert_path),
+      })),
+    });
   }
 
   // 가입 승인 대기 / 거절 회원

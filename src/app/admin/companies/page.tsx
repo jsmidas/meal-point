@@ -6,6 +6,7 @@ import { dbDelete } from "@/lib/db";
 import type { Company } from "@/lib/supabase/types";
 import { Plus, Search, Edit2, Trash2, Building2 } from "lucide-react";
 import CompanyModal from "./CompanyModal";
+import { BizCertButton, useBizCertIndex } from "@/components/admin/BizCert";
 
 export default function CompaniesPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -16,6 +17,8 @@ export default function CompaniesPage() {
   const [editTarget, setEditTarget] = useState<Company | null>(null);
 
   const supabase = createClient();
+  // 거래처에 연결된 회원이 올린 사업자등록증
+  const certs = useBizCertIndex();
 
   /** 다시 불러오기(저장·삭제 후, 버튼): 로딩 표시를 켠 뒤 읽는다 */
   function fetchCompanies() {
@@ -148,6 +151,9 @@ export default function CompaniesPage() {
                 <th className="text-left px-4 py-3 text-text-secondary font-medium hidden md:table-cell">
                   사업자번호
                 </th>
+                <th className="text-left px-4 py-3 text-text-secondary font-medium">
+                  등록증
+                </th>
                 <th className="text-left px-4 py-3 text-text-secondary font-medium hidden lg:table-cell">
                   연락처
                 </th>
@@ -210,6 +216,9 @@ export default function CompaniesPage() {
                   </td>
                   <td className="px-4 py-3 text-text-secondary hidden md:table-cell">
                     {company.biz_number}
+                  </td>
+                  <td className="px-4 py-3">
+                    <BizCertButton memberId={certs.byCompany.get(company.id)} title={company.name} />
                   </td>
                   <td className="px-4 py-3 text-text-secondary hidden lg:table-cell">
                     {company.phone || "—"}
