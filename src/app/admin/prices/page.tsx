@@ -2,11 +2,12 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { dbInsert, dbDelete } from "@/lib/db";
+import { dbInsert, dbUpdate, dbDelete } from "@/lib/db";
 import type { Company, Product, CompanyPrice, CompanyPriceHistory } from "@/lib/supabase/types";
 import { formatNumber, todayKST } from "@/lib/utils";
 import { resolveSellPrice } from "@/lib/box-price";
-import { Save, Check, Building2, RotateCcw, History as HistoryIcon, X, ShoppingBag, Truck, ListOrdered, Search } from "lucide-react";
+import { effectiveDateOf } from "@/lib/price-schedule";
+import { Save, Check, Building2, RotateCcw, History as HistoryIcon, X, ShoppingBag, Truck, ListOrdered, Search, Pencil } from "lucide-react";
 
 type DirtyMap = Record<string, number>;
 type PriceMode = "sell" | "cost";
@@ -16,6 +17,89 @@ const CATEGORY_LABELS: Record<string, string> = {
   heater: "발열제", film: "필름", set: "세트",
   lunchbox: "도시락 용기", ticket_printer: "식권발행기",
 };
+
+/**
+ * 단가 이력의 적용일 칸. 연필을 누르면 날짜를 고칠 수 있다.
+ * '초기값'(1900-01-01)은 그 이전 판매·입고의 기준이라 고치지 않는다.
+ */
+function EffectiveDateCell({
+  row,
+  onSave,
+}: {
+  row: CompanyPriceHistory;
+  onSave: (row: CompanyPriceHistory, date: string) => Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(row.effective_from);
+  const [busy, setBusy] = useState(false);
+
+  if (row.effective_from === "1900-01-01") return <span className="text-text-muted">초기값</span>;
+
+  if (!editing) {
+    return (
+      <span className="group/date inline-flex items-center gap-1 whitespace-nowrap">
+        {row.effective_from}
+        <button
+          type="button"
+          onClick={() => {
+            setValue(row.effective_from);
+            setEditing(true);
+          }}
+          title="적용일 수정"
+          aria-label={`적용일 ${row.effective_from} 수정`}
+          className="p-1 rounded text-text-muted hover:text-primary hover:bg-primary/10 transition-colors"
+        >
+          <Pencil size={12} />
+        </button>
+      </span>
+    );
+  }
+
+  async function save() {
+    if (!value || value === row.effective_from) {
+      setEditing(false);
+      return;
+    }
+    setBusy(true);
+    const ok = await onSave(row, value);
+    setBusy(false);
+    if (ok) setEditing(false);
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      <input
+        type="date"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") save();
+          if (e.key === "Escape") setEditing(false);
+        }}
+        disabled={busy}
+        autoFocus
+        aria-label="새 적용일"
+        className="px-2 py-1 rounded border border-primary/50 bg-bg-dark text-text-primary text-xs focus:outline-none focus:border-primary"
+      />
+      <button
+        type="button"
+        onClick={save}
+        disabled={busy || !value}
+        className="px-2 py-1 rounded bg-primary text-bg-dark text-[11px] font-semibold hover:bg-primary-dark transition-colors disabled:opacity-50"
+      >
+        {busy ? "저장 중" : "저장"}
+      </button>
+      <button
+        type="button"
+        onClick={() => setEditing(false)}
+        disabled={busy}
+        className="px-2 py-1 rounded border border-border text-text-muted text-[11px] hover:text-text-primary transition-colors"
+      >
+        취소
+      </button>
+    </span>
+  );
+}
 
 export default function PricesPage() {
   const supabase = createClient();
@@ -364,6 +448,66 @@ export default function PricesPage() {
     return m;
   }, [products]);
 
+  // 이력 한 건의 적용일 수정 (단가는 그대로, 언제부터 적용되는지만 바꾼다)
+  async function changeEffectiveDate(row: CompanyPriceHistory, date: string): Promise<boolean> {
+    // 판매가: 예전 방식(저장 즉시 적용)으로 저장된 이력은 저장한 날보다 뒤로 옮겨도 계산에 반영되지 않는다
+    if (row.price_type === "sell" && effectiveDateOf({ ...row, company_id: row.company_id || "", effective_from: date }) !== date) {
+      alert(
+        [
+          "이 판매 단가는 예전 방식(저장한 날부터 바로 적용)으로 저장된 이력이라,",
+          `저장한 날(${row.created_at.slice(0, 10)})보다 뒤로는 옮길 수 없습니다.`,
+          "적용일을 정해 새 단가를 저장해 주세요.",
+        ].join("\n"),
+      );
+      return false;
+    }
+
+    const cName = row.company_id ? companyNameMap[row.company_id] || "-" : "(기본가)";
+    const pName = productNameMap[row.product_id] || "-";
+    const what = Number(row.price) > 0 ? `${formatNumber(Number(row.price))}원` : "기본가 복귀";
+    const effect =
+      row.price_type === "cost"
+        ? "매입가 적용일을 바꾸면 손익 현황의 원가가 그 날짜 기준으로 다시 계산됩니다."
+        : "판매가 적용일을 바꾸면 '지금 적용 중인 단가'가 달라질 수 있습니다. 이미 등록한 판매·명세서 금액은 바뀌지 않습니다.";
+    if (
+      !window.confirm(
+        [
+          `${cName} — ${pName}`,
+          `${row.price_type === "cost" ? "매입가" : "판매가"} ${what}`,
+          "",
+          `적용일: ${row.effective_from} → ${date}`,
+          "",
+          effect,
+        ].join("\n"),
+      )
+    )
+      return false;
+
+    const res = await dbUpdate("company_price_history", { effective_from: date }, { id: row.id });
+    if (res.error) {
+      alert(`적용일 수정 실패: ${res.error}`);
+      return false;
+    }
+
+    // 판매가는 '지금 적용 중인 단가'(company_prices)를 이력 기준으로 다시 맞춘다
+    if (row.price_type === "sell" && row.company_id) {
+      try {
+        const r = await fetch("/api/admin/prices/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pairs: [{ companyId: row.company_id, productId: row.product_id }] }),
+        });
+        const json = await r.json().catch(() => null);
+        if (!r.ok || !json?.ok) alert("적용일은 바꿨지만 현재 단가 반영에 실패했습니다. 화면을 새로 열어 확인해 주세요.");
+      } catch {
+        alert("적용일은 바꿨지만 현재 단가 반영 요청에 실패했습니다. 화면을 새로 열어 확인해 주세요.");
+      }
+    }
+
+    await load();
+    return true;
+  }
+
   const allHistoryRows = useMemo(() => {
     const search = allHistorySearch.trim().toLowerCase();
     return history
@@ -707,7 +851,7 @@ export default function PricesPage() {
                     {historyForCell.map((h, idx) => (
                       <tr key={h.id} className="border-b border-border/50">
                         <td className="px-4 py-2.5 text-text-secondary">
-                          {h.effective_from === "1900-01-01" ? <span className="text-text-muted">초기값</span> : h.effective_from}
+                          <EffectiveDateCell key={`${h.id}_${h.effective_from}`} row={h} onSave={changeEffectiveDate} />
                           {idx === 0 && <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-semibold">현재 적용</span>}
                         </td>
                         <td className="px-4 py-2.5 text-right font-mono font-medium text-text-primary">
@@ -736,7 +880,9 @@ export default function PricesPage() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div>
                 <h2 className="text-base font-bold text-text-primary">단가 변경 이력 — 전체</h2>
-                <p className="text-xs text-text-muted mt-0.5">총 {allHistoryRows.length}건</p>
+                <p className="text-xs text-text-muted mt-0.5">
+                  총 {allHistoryRows.length}건 · 적용일 옆 연필을 누르면 날짜를 고칠 수 있습니다.
+                </p>
               </div>
               <button
                 type="button"
@@ -802,7 +948,7 @@ export default function PricesPage() {
                       return (
                         <tr key={h.id} className="border-b border-border/50 hover:bg-bg-card-hover/30">
                           <td className="px-4 py-2 text-text-secondary text-xs whitespace-nowrap">
-                            {h.effective_from === "1900-01-01" ? <span className="text-text-muted">초기값</span> : h.effective_from}
+                            <EffectiveDateCell key={`${h.id}_${h.effective_from}`} row={h} onSave={changeEffectiveDate} />
                           </td>
                           <td className="px-4 py-2">
                             <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
