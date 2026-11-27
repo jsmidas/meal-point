@@ -14,18 +14,19 @@ interface CertRow {
   member_id: string;
   company_id: string | null;
   kind: "pdf" | "image";
+  thumb: string | null;
 }
 
 export interface BizCertIndex {
-  /** 이 회원이 올린 등록증이 있는가 */
-  byMember: Set<string>;
+  /** 등록증을 올린 회원 → 목록용 축소 이미지 URL (PDF 는 null) */
+  byMember: Map<string, string | null>;
   /** 거래처 → 그 거래처 회원 중 가장 최근에 등록증을 올린 회원 */
   byCompany: Map<string, string>;
 }
 
 /** 등록증을 올린 회원 목록을 한 번 읽어 회원·거래처 기준으로 찾을 수 있게 한다. */
 export function useBizCertIndex(): BizCertIndex {
-  const [index, setIndex] = useState<BizCertIndex>({ byMember: new Set(), byCompany: new Map() });
+  const [index, setIndex] = useState<BizCertIndex>({ byMember: new Map(), byCompany: new Map() });
 
   useEffect(() => {
     let alive = true;
@@ -33,11 +34,11 @@ export function useBizCertIndex(): BizCertIndex {
       .then((r) => r.json())
       .then((data) => {
         if (!alive || !data.ok) return;
-        const byMember = new Set<string>();
+        const byMember = new Map<string, string | null>();
         const byCompany = new Map<string, string>();
         // 최근에 올린 순으로 내려오므로 거래처마다 처음 만나는 회원이 가장 최근 것
         for (const c of data.certs as CertRow[]) {
-          byMember.add(c.member_id);
+          byMember.set(c.member_id, c.thumb);
           if (c.company_id && !byCompany.has(c.company_id)) byCompany.set(c.company_id, c.member_id);
         }
         setIndex({ byMember, byCompany });
@@ -52,23 +53,54 @@ export function useBizCertIndex(): BizCertIndex {
 }
 
 /**
- * 목록에 놓는 '등록증' 버튼. memberId 가 없으면 '미등록'으로 표시한다.
+ * 목록에 놓는 등록증 축소 이미지. memberId 가 없으면 '미등록'으로 표시한다.
  * 누르면 화면 안에서 크게 띄운다(이미지는 한 번 더 눌러 원본 크기로 확대).
+ * 축소 이미지가 없으면(PDF, 목록을 아직 못 읽음, URL 만료) 문서 모양 칸으로 대신한다.
  */
-export function BizCertButton({ memberId, title }: { memberId?: string | null; title: string }) {
+export function BizCertButton({
+  memberId,
+  title,
+  index,
+}: {
+  memberId?: string | null;
+  title: string;
+  index: BizCertIndex;
+}) {
   const [open, setOpen] = useState(false);
+  const [broken, setBroken] = useState(false);
 
   if (!memberId) return <span className="text-xs text-text-muted">미등록</span>;
+
+  const thumb = broken ? null : index.byMember.get(memberId);
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title={`${title} 사업자등록증 보기`}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-primary/40 bg-primary/10 text-primary text-xs font-semibold whitespace-nowrap hover:bg-primary/20 transition-colors"
+        title={`${title} 사업자등록증 크게 보기`}
+        aria-label={`${title} 사업자등록증 크게 보기`}
+        className="group relative block w-11 h-[58px] rounded-md overflow-hidden border border-primary/50 bg-white shadow-sm cursor-zoom-in hover:border-primary hover:ring-2 hover:ring-primary/40 transition"
       >
-        <FileText size={14} /> 등록증
+        {thumb ? (
+          // 서명 URL(1시간)이라 next/image 최적화 대상이 아니다
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={thumb}
+            alt=""
+            loading="lazy"
+            onError={() => setBroken(true)}
+            className="w-full h-full object-cover object-top"
+          />
+        ) : (
+          <span className="flex flex-col items-center justify-center gap-0.5 w-full h-full bg-primary/10 text-primary">
+            <FileText size={18} />
+            <span className="text-[9px] font-bold leading-none">등록증</span>
+          </span>
+        )}
+        <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+          <ZoomIn size={16} />
+        </span>
       </button>
       {open && <BizCertViewer memberId={memberId} title={title} onClose={() => setOpen(false)} />}
     </>

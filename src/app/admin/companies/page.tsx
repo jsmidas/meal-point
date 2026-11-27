@@ -218,7 +218,7 @@ export default function CompaniesPage() {
                     {company.biz_number}
                   </td>
                   <td className="px-4 py-3">
-                    <BizCertButton memberId={certs.byCompany.get(company.id)} title={company.name} />
+                    <BizCertButton memberId={certs.byCompany.get(company.id)} title={company.name} index={certs} />
                   </td>
                   <td className="px-4 py-3 text-text-secondary hidden lg:table-cell">
                     {company.phone || "—"}

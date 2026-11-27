@@ -341,7 +341,7 @@ export default function AccountsPage() {
                     <td className="px-4 py-3 text-text-muted text-xs">{m.approval_requested_at ? new Date(m.approval_requested_at).toLocaleDateString("ko-KR") : "-"}</td>
                     <td className="px-4 py-3">
                       {m.biz_cert_path ? (
-                        <BizCertButton memberId={m.id} title={m.company_name || m.name} />
+                        <BizCertButton memberId={m.id} title={m.company_name || m.name} index={certs} />
                       ) : (
                         <span className="text-xs text-red-400">미제출</span>
                       )}
@@ -505,7 +505,7 @@ export default function AccountsPage() {
                     </select>
                   </td>
                   <td className="px-4 py-3">
-                    <BizCertButton memberId={certMemberOf(a)} title={a.companies?.name || a.name} />
+                    <BizCertButton memberId={certMemberOf(a)} title={a.companies?.name || a.name} index={certs} />
                   </td>
                   <td className="px-4 py-3">
                     <span

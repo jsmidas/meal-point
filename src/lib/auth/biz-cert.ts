@@ -53,6 +53,18 @@ export async function bizCertSignedUrl(admin: Admin, path: string, expiresSec = 
   return data?.signedUrl ?? null;
 }
 
+/**
+ * 목록용 축소 이미지 서명 URL (기본 1시간). 저장소의 이미지 변환을 쓰므로 원본(수 MB)을 내려받지 않는다.
+ * PDF 는 변환할 수 없어 null.
+ */
+export async function bizCertThumbUrl(admin: Admin, path: string, expiresSec = 3600): Promise<string | null> {
+  if (/\.pdf$/i.test(path)) return null;
+  const { data } = await admin.storage
+    .from(BIZ_CERT_BUCKET)
+    .createSignedUrl(path, expiresSec, { transform: { width: 132, height: 176, resize: "contain", quality: 70 } });
+  return data?.signedUrl ?? null;
+}
+
 export async function removeBizCert(admin: Admin, path: string): Promise<void> {
   await admin.storage.from(BIZ_CERT_BUCKET).remove([path]);
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin, getAdminSession } from "@/lib/auth/guard";
 import { hashPassword } from "@/lib/auth/password";
-import { bizCertSignedUrl } from "@/lib/auth/biz-cert";
+import { bizCertSignedUrl, bizCertThumbUrl } from "@/lib/auth/biz-cert";
 import { writeAudit } from "@/lib/audit";
 
 export const runtime = "nodejs";
@@ -44,14 +44,16 @@ export async function GET(request: NextRequest) {
       .not("biz_cert_path", "is", null)
       .order("approval_requested_at", { ascending: false, nullsFirst: false });
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-    return NextResponse.json({
-      ok: true,
-      certs: (data || []).map((m: { id: string; company_id: string | null; biz_cert_path: string }) => ({
+    const certs = await Promise.all(
+      (data || []).map(async (m: { id: string; company_id: string | null; biz_cert_path: string }) => ({
         member_id: m.id,
         company_id: m.company_id,
         kind: certKind(m.biz_cert_path),
+        // 목록에 띄울 축소 이미지 (PDF 는 없음)
+        thumb: await bizCertThumbUrl(supabase, m.biz_cert_path).catch(() => null),
       })),
-    });
+    );
+    return NextResponse.json({ ok: true, certs });
   }
 
   // 가입 승인 대기 / 거절 회원
