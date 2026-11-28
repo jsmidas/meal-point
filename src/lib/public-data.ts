@@ -24,11 +24,6 @@ export interface PublicProduct {
   is_published?: boolean | null;
 }
 
-/** 공개 응답 캐시: CDN 에서 1분, 그 뒤 5분까지는 이전 값을 보여 주며 갱신 */
-export const PUBLIC_CACHE_HEADERS = {
-  "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
-};
-
 /** 미게시 상품 제외. is_published 컬럼이 없는 예전 DB에서는 전부 게시된 것으로 본다. */
 export function isPublished(p: { is_published?: boolean | null }): boolean {
   return p.is_published !== false;

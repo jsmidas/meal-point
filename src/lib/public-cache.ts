@@ -16,10 +16,23 @@ export const PUBLIC_PRODUCTS_TAG = "public-products";
  */
 const FALLBACK_REVALIDATE_SEC = 300;
 
-/** 이 테이블이 바뀌면 공개 상품 캐시를 비운다 */
-export const PUBLIC_PRODUCT_TABLES = new Set(["products", "product_pages"]);
+/** 로고·팝업(공개 화면 공통 정보) 캐시의 태그 */
+export const PUBLIC_SITE_TAG = "public-site";
 
-/** 상품 응답은 CDN·브라우저에 저장하지 않는다 — 저장해 두면 서버 캐시를 비워도 옛 응답이 나간다 */
+/** 테이블이 바뀌면 비울 공개 캐시 태그. 여기에 없는 테이블은 공개 화면에 나가지 않는다. */
+const TAG_BY_TABLE: Record<string, string> = {
+  products: PUBLIC_PRODUCTS_TAG,
+  product_pages: PUBLIC_PRODUCTS_TAG,
+  popups: PUBLIC_SITE_TAG,
+  company_info: PUBLIC_SITE_TAG,
+};
+
+/** 관리자가 이 테이블을 고쳤을 때 비워야 할 공개 캐시 태그 (없으면 null) */
+export function publicCacheTagFor(table: string): string | null {
+  return TAG_BY_TABLE[table] ?? null;
+}
+
+/** 공개 응답은 CDN·브라우저에 저장하지 않는다 — 저장해 두면 서버 캐시를 비워도 옛 응답이 나간다 */
 export const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 export interface PublicProductList {
@@ -77,4 +90,43 @@ export const getPublicProductDetail = unstable_cache(
   },
   ["public-product-detail"],
   { tags: [PUBLIC_PRODUCTS_TAG], revalidate: FALLBACK_REVALIDATE_SEC },
+);
+
+export interface PublicSiteInfo {
+  logo_image_url: string | null;
+  popups: {
+    id: string;
+    title: string | null;
+    content: string | null;
+    image_url: string | null;
+    link_url: string | null;
+    sort_order: number | null;
+  }[];
+}
+
+/**
+ * 로고 주소와 그날 노출할 팝업. 회사 정보에서는 로고만 내보낸다(계좌번호·직인 이미지 주소 등은 공개하지 않는다).
+ * today(한국 날짜)를 인자로 받아, 날짜가 바뀌면 노출 기간이 새로 계산되게 한다.
+ * 조회 실패는 던진다(실패 결과를 저장하지 않도록).
+ */
+export const getPublicSiteInfo = unstable_cache(
+  async (today: string): Promise<PublicSiteInfo> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = createAdminClient() as any;
+    const [info, popups] = await Promise.all([
+      db.from("company_info").select("logo_image_url").limit(1).maybeSingle(),
+      db
+        .from("popups")
+        .select("id, title, content, image_url, link_url, sort_order")
+        .eq("is_active", true)
+        .or(`start_date.is.null,start_date.lte.${today}`)
+        .or(`end_date.is.null,end_date.gte.${today}`)
+        .order("sort_order", { ascending: true }),
+    ]);
+    if (info.error) throw new Error(`회사 정보: ${info.error.message}`);
+    if (popups.error) throw new Error(`팝업: ${popups.error.message}`);
+    return { logo_image_url: info.data?.logo_image_url ?? null, popups: popups.data || [] };
+  },
+  ["public-site-info"],
+  { tags: [PUBLIC_SITE_TAG], revalidate: FALLBACK_REVALIDATE_SEC },
 );
