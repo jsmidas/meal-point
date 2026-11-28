@@ -124,7 +124,7 @@ export default function Solutions() {
                 <h3 className="text-xl font-bold text-text-primary mb-2">
                   {s.title}
                 </h3>
-                <p className="text-sm text-text-secondary leading-relaxed mb-5">
+                <p className="text-sm text-text-secondary leading-relaxed mb-5 break-keep">
                   {s.desc}
                 </p>
 
