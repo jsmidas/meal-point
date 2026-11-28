@@ -113,27 +113,129 @@ export default function TicketingPage() {
             <span className="text-gradient">화면으로 미리 보기</span>
           </h1>
           <p className="text-text-secondary max-w-2xl mx-auto leading-relaxed">
-            현장은 터치 모니터와 3인치 전용 프린터면 준비 끝. 발행 내역은 웹
+            쓰시던 컴퓨터에 3인치 감열 프린터만 더하면 준비 끝. 발행 내역은 웹
             관리자 화면으로 모여 여러 사업장 현황부터 정산 리포트까지 한 곳에서
             관리됩니다.
           </p>
         </div>
 
-        <div className="mb-16 rounded-2xl border border-border bg-bg-card overflow-hidden">
-          <Image
-            src="/images/ticket/machine.png"
-            alt="식권발행기 구성 — 터치 모니터와 3인치 전용 프린터"
-            width={1262}
-            height={918}
-            sizes="(max-width: 1024px) 100vw, 960px"
-            className="w-full h-auto"
-            priority
-          />
-          <p className="px-6 py-4 text-sm text-text-muted text-center border-t border-border">
-            터치 모니터 + 3인치 감열 프린터 구성 — 화면 속이 실제 발권
-            프로그램입니다
-          </p>
-        </div>
+        {/* 구성 1 — 컴퓨터 연결형 (기본) */}
+        <section className="mb-8 rounded-2xl border border-border bg-bg-card overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex flex-wrap items-center gap-3">
+            <span className="px-2.5 py-1 rounded-md bg-primary text-bg-dark text-xs font-bold">
+              구성 1 · 기본
+            </span>
+            <h2 className="text-lg font-bold text-text-primary">
+              컴퓨터 연결형 — 본체 · 모니터 · 키보드 + 감열 프린터
+            </h2>
+          </div>
+
+          <div className="bg-white grid md:grid-cols-[1.9fr_auto_1fr] items-center gap-4 md:gap-2 p-6 md:p-8">
+            <figure>
+              <Image
+                src="/images/ticket/pc-set.jpg"
+                alt="컴퓨터 본체, 모니터, 키보드 — 모니터에 식권 발권 프로그램이 떠 있는 모습"
+                width={1600}
+                height={1063}
+                sizes="(max-width: 768px) 100vw, 560px"
+                className="w-full h-auto"
+                priority
+              />
+              <figcaption className="mt-3 text-center">
+                <span className="inline-block px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold">
+                  고객 준비
+                </span>
+                <span className="block mt-1.5 text-sm font-semibold text-slate-800">
+                  컴퓨터 본체(모니터 포함) · 키보드
+                </span>
+              </figcaption>
+            </figure>
+
+            <div
+              aria-hidden
+              className="text-3xl font-light text-slate-400 text-center"
+            >
+              +
+            </div>
+
+            <figure>
+              <Image
+                src="/images/ticket/printer.jpg"
+                alt="3인치 감열 프린터"
+                width={722}
+                height={748}
+                sizes="(max-width: 768px) 60vw, 280px"
+                className="w-3/5 md:w-full h-auto mx-auto"
+              />
+              <figcaption className="mt-3 text-center">
+                <span className="inline-block px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 text-xs font-semibold">
+                  밀포인트 제공
+                </span>
+                <span className="block mt-1.5 text-sm font-semibold text-slate-800">
+                  3인치 감열 프린터 · 발권 프로그램
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+
+          <div className="px-6 py-5 border-t border-border">
+            <p className="text-text-primary font-semibold leading-relaxed text-center">
+              컴퓨터 본체(모니터 포함)와 키보드만 준비해 주세요.
+              <br className="hidden sm:block" /> 감열 프린터를 포함해 식권이
+              바로 발행되도록 설치해 드립니다.
+            </p>
+            <p className="mt-2 text-sm text-text-muted text-center">
+              사무실에서 쓰시던 컴퓨터를 그대로 활용하실 수 있습니다.
+            </p>
+          </div>
+        </section>
+
+        {/* 구성 2 — 터치 모니터형 */}
+        <section className="mb-16 rounded-2xl border border-border bg-bg-card overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex flex-wrap items-center gap-3">
+            <span className="px-2.5 py-1 rounded-md border border-primary text-primary text-xs font-bold">
+              구성 2 · 선택
+            </span>
+            <h2 className="text-lg font-bold text-text-primary">
+              터치 모니터형 — 터치 모니터 + 감열 프린터
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-[1.2fr_1fr] items-stretch">
+            <div className="bg-white">
+              <Image
+                src="/images/ticket/machine.png"
+                alt="터치 모니터와 3인치 감열 프린터 구성"
+                width={1262}
+                height={918}
+                sizes="(max-width: 768px) 100vw, 520px"
+                className="w-full h-auto"
+              />
+            </div>
+            <div className="p-7 flex flex-col justify-center border-t md:border-t-0 md:border-l border-border">
+              <p className="text-text-primary font-semibold leading-relaxed mb-4 break-keep">
+                키보드 없이 화면을 직접 눌러 발권하는 구성도 가능합니다.
+              </p>
+              <ul className="space-y-2.5 text-sm text-text-secondary leading-relaxed">
+                <li className="flex gap-2">
+                  <span className="text-primary">•</span>
+                  화면 터치용 모니터와 감열 프린터로 구성합니다.
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-primary">•</span>
+                  자리를 적게 차지해 식당 입구·배식대 옆에 두기 좋습니다.
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-primary">•</span>
+                  발권 프로그램과 관리자 화면은 구성 1과 같습니다.
+                </li>
+              </ul>
+              <p className="mt-5 text-sm text-text-muted">
+                현장 여건에 맞는 구성은 도입 문의 때 함께 정해 드립니다.
+              </p>
+            </div>
+          </div>
+        </section>
 
         {/* 특장점 */}
         <div className="grid sm:grid-cols-3 gap-6 mb-20">
@@ -219,7 +321,8 @@ export default function TicketingPage() {
           </h2>
           <p className="text-text-secondary mb-8 max-w-xl mx-auto">
             식수 규모와 운영 방식을 알려주시면 설치 구성과 비용을 안내해
-            드립니다. 프린터·모니터 등 하드웨어까지 한 번에 준비됩니다.
+            드립니다. 컴퓨터 연결형과 터치 모니터형 중 현장에 맞는 구성으로
+            준비해 드립니다.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link

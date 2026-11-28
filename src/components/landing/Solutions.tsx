@@ -55,15 +55,15 @@ const solutions: Solution[] = [
   {
     badges: [{ label: "운영중", color: "bg-emerald-500/15 text-emerald-400" }],
     title: "식권발행기",
-    desc: "현장은 터치 모니터 + 3인치 전용 프린터, 관리는 웹에서. 발행 내역이 실시간 집계되어 여러 사업장 현황과 정산 리포트까지 한 곳에서 관리됩니다.",
+    desc: "쓰시던 컴퓨터에 3인치 감열 프린터만 더하면 현장 준비 끝(터치 모니터 구성도 가능), 관리는 웹에서. 발행 내역이 실시간 집계되어 여러 사업장 현황과 정산 리포트까지 한 곳에서 관리됩니다.",
     priceNote: "매월 3만원으로 식권 프로그램을 이용하세요. (키보드용일 경우)",
     features: [
       { icon: Printer, label: "3인치 전용 프린터" },
       { icon: Zap, label: "터치 몇 번에 발권" },
       { icon: ShieldCheck, label: "식수·정산 자동 집계" },
     ],
-    image: "/images/ticket/machine.png",
-    imageAlt: "식권발행기 구성 — 터치 모니터와 3인치 전용 프린터",
+    image: "/images/ticket/pc-printer.jpg",
+    imageAlt: "식권발행기 구성 — 컴퓨터 본체·모니터·키보드와 3인치 감열 프린터",
     imageCaption: "화면 속이 실제 발권 프로그램입니다",
     href: "/ticketing",
     primaryCta: "화면으로 미리보기",
