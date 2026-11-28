@@ -51,7 +51,7 @@ export default function WhySection() {
               <h3 className="text-xl font-bold text-text-primary mb-3">
                 {r.title}
               </h3>
-              <p className="text-text-secondary whitespace-pre-line leading-relaxed">
+              <p className="text-text-secondary leading-relaxed break-keep">
                 {r.desc}
               </p>
             </div>
