@@ -13,7 +13,7 @@ import PopupBanner from "@/components/landing/PopupBanner";
 
 export default function Home() {
   return (
-    <div className="bg-bg-dark min-h-screen relative">
+    <div className="bg-bg-dark min-h-screen relative kr-wrap">
       <ParticleCanvas />
       <div className="relative z-10">
         <Header />

@@ -78,7 +78,7 @@ const highlights = [
 
 export default function TicketingPage() {
   return (
-    <div className="min-h-screen bg-bg-dark">
+    <div className="min-h-screen bg-bg-dark kr-wrap">
       {/* 미니 헤더 */}
       <header className="border-b border-border sticky top-0 z-20 bg-bg-dark/90 backdrop-blur">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">

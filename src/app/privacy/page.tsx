@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-bg-dark text-text-primary">
+    <div className="min-h-screen bg-bg-dark text-text-primary kr-wrap">
       <div className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl font-bold mb-2">개인정보 처리방침</h1>
         <p className="text-text-muted text-sm mb-10">시행일: 2025년 3월 14일</p>

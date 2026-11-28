@@ -167,3 +167,6 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
   .hero-rise, .hero-zoom, .hero-pulse, .hero-scroll { animation: none; opacity: 1; }
 }
+
+/* ── 공개 페이지 한글 줄바꿈: 단어 단위로 나누고, 한 줄에 안 들어가는 긴 단어만 중간에서 끊음 ── */
+.kr-wrap { word-break: keep-all; overflow-wrap: break-word; }
