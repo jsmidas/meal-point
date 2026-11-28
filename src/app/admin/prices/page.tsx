@@ -860,8 +860,8 @@ export default function PricesPage() {
                             <span className="block text-xs text-text-muted">박스 {formatNumber(Number(h.box_price))}원</span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-text-muted text-xs">
-                          {h.created_at ? h.created_at.slice(0, 10) : "-"}
+                        <td className="px-4 py-2.5 text-text-muted text-xs whitespace-nowrap">
+                          {h.created_at ? todayKST(new Date(h.created_at)) : "-"}
                         </td>
                       </tr>
                     ))}
@@ -950,15 +950,15 @@ export default function PricesPage() {
                           <td className="px-4 py-2 text-text-secondary text-xs whitespace-nowrap">
                             <EffectiveDateCell key={`${h.id}_${h.effective_from}`} row={h} onSave={changeEffectiveDate} />
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 whitespace-nowrap">
                             <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                               h.price_type === "sell" ? "bg-emerald-500/10 text-emerald-400" : "bg-orange-500/10 text-orange-400"
                             }`}>
                               {h.price_type === "sell" ? "판매" : "매입"}
                             </span>
                           </td>
-                          <td className="px-4 py-2 text-text-primary">{cName}</td>
-                          <td className="px-4 py-2 text-text-primary">{pName}</td>
+                          <td className="px-4 py-2 text-text-primary whitespace-nowrap">{cName}</td>
+                          <td className="px-4 py-2 text-text-primary whitespace-nowrap">{pName}</td>
                           <td className="px-4 py-2 text-right font-mono font-medium text-text-primary whitespace-nowrap">
                             {h.price === 0 ? <span className="text-text-muted">기본가 복귀</span> : `${formatNumber(h.price)}원`}
                             {h.price > 0 && Number(h.box_price) > 0 && (
@@ -966,7 +966,7 @@ export default function PricesPage() {
                             )}
                           </td>
                           <td className="px-4 py-2 text-text-muted text-xs whitespace-nowrap">
-                            {h.created_at ? h.created_at.slice(0, 10) : "-"}
+                            {h.created_at ? todayKST(new Date(h.created_at)) : "-"}
                           </td>
                           <td className="px-4 py-2 text-text-muted text-xs">{h.notes || ""}</td>
                         </tr>
