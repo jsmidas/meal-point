@@ -62,7 +62,7 @@ const solutions: Solution[] = [
       { icon: Zap, label: "터치 몇 번에 발권" },
       { icon: ShieldCheck, label: "식수·정산 자동 집계" },
     ],
-    image: "/images/ticket/pc-printer.jpg",
+    image: "/images/ticket/pc-printer-v2.jpg",
     imageAlt: "식권발행기 구성 — 컴퓨터 본체·모니터·키보드와 3인치 감열 프린터",
     imageCaption: "화면 속이 실제 발권 프로그램입니다",
     href: "/ticketing",
