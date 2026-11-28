@@ -1,32 +1,23 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { PUBLIC_CACHE_HEADERS, PUBLIC_PRODUCT_COLUMNS, isPublished } from "@/lib/public-data";
+import { NO_STORE_HEADERS, getPublicProductList } from "@/lib/public-cache";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 /**
  * 공개 상품 목록 (랜딩·카탈로그용).
  * 판매 중이고 홈페이지에 게시된 상품만, 공개 컬럼만 돌려준다.
  * pages: 발행된 상세페이지가 있는 상품의 대표 이미지(hero_images).
+ * 서버 캐시에서 읽으며, 관리자가 상품을 저장하면 캐시가 비워져 바로 반영된다.
  */
 export async function GET() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const db = createAdminClient() as any;
-
-  const [prods, pages] = await Promise.all([
-    db.from("products").select(PUBLIC_PRODUCT_COLUMNS).eq("is_active", true).order("name"),
-    db.from("product_pages").select("product_id, hero_images").eq("is_published", true),
-  ]);
-
-  if (prods.error) {
-    console.error("[public/products] 상품 조회 실패", prods.error.message);
-    return NextResponse.json({ products: [], pages: [], error: "상품을 불러오지 못했습니다." }, { status: 500 });
+  try {
+    const list = await getPublicProductList();
+    return NextResponse.json(list, { headers: NO_STORE_HEADERS });
+  } catch (err) {
+    console.error("[public/products] 상품 조회 실패", err instanceof Error ? err.message : err);
+    return NextResponse.json(
+      { products: [], pages: [], error: "상품을 불러오지 못했습니다." },
+      { status: 500, headers: NO_STORE_HEADERS },
+    );
   }
-
-  const products = (prods.data || []).filter(isPublished);
-  const publishedIds = new Set(products.map((p: { id: string }) => p.id));
-  const pageRows = (pages.data || []).filter((pg: { product_id: string }) => publishedIds.has(pg.product_id));
-
-  return NextResponse.json({ products, pages: pageRows }, { headers: PUBLIC_CACHE_HEADERS });
 }

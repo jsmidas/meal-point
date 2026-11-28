@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminSession } from "@/lib/auth/guard";
 import { writeAudit } from "@/lib/audit";
+import { revalidateTag } from "next/cache";
+import { PUBLIC_PRODUCTS_TAG, PUBLIC_PRODUCT_TABLES } from "@/lib/public-cache";
 
 export const runtime = "nodejs";
 
@@ -113,6 +115,9 @@ export async function POST(request: NextRequest) {
     if (error) {
       return NextResponse.json({ data: null, error: error.message }, { status: 400 });
     }
+
+    // 상품·상세페이지가 바뀌면 홈페이지가 읽는 서버 캐시를 바로 비운다 (다음 방문부터 새 값)
+    if (PUBLIC_PRODUCT_TABLES.has(table)) revalidateTag(PUBLIC_PRODUCTS_TAG, { expire: 0 });
 
     // 변경 이력 기록 (실패해도 본 작업 결과에는 영향 없음)
     const affected = Array.isArray(result) ? result : result ? [result] : [];
