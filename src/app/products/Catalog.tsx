@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import type { PublicProduct } from "@/lib/public-data";
 import { productGroups, categoryLabels, type GroupKey } from "@/lib/categories";
 import ProductCard, { type ProductCardItem } from "@/components/ProductCard";
-import { useCompanyPricing } from "@/lib/use-company-pricing";
+import { cardPrice, useCompanyPricing } from "@/lib/use-company-pricing";
 import Link from "next/link";
 
 interface CatalogItem extends ProductCardItem {
@@ -53,6 +53,7 @@ export default function Catalog() {
           category: p.category,
           badge: categoryLabels[p.category] || p.category,
           href: published ? `/products/${p.id}` : undefined,
+          basePrice: Number(p.selling_price) || null,
         };
       });
 
@@ -195,7 +196,7 @@ export default function Catalog() {
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {visible.map((product) => (
-              <ProductCard key={product.id} product={product} contactHref="/#contact" price={pricing.prices[product.id] ?? null} approvedOnlyNotice={!pricing.loading && !pricing.canSeePrice} />
+              <ProductCard key={product.id} product={product} contactHref="/#contact" {...cardPrice(pricing, product)} approvedOnlyNotice={!pricing.loading && !pricing.canSeePrice} />
             ))}
           </div>
 

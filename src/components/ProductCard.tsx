@@ -8,18 +8,23 @@ export interface ProductCardItem {
   image: string;
   badge: string;
   href?: string;
+  /** 기본 단가(EA). 서버가 승인 업체·관리자에게만 내려 주며, 카드에는 관리자에게만 쓴다 */
+  basePrice?: number | null;
 }
 
 export default function ProductCard({
   product,
   contactHref = "#contact",
   price,
+  priceLabel = "업체 단가",
   approvedOnlyNotice = false,
 }: {
   product: ProductCardItem;
   contactHref?: string;
-  /** 승인된 업체에만 전달되는 적용 단가(EA, 부가세 별도) */
+  /** 표시할 단가(EA, 부가세 별도) — 승인 업체는 적용 단가, 관리자는 기본 단가 */
   price?: number | null;
+  /** 단가 옆에 붙는 이름. 관리자에게 기본 단가를 보여 줄 때 '기본 단가'로 바꾼다 */
+  priceLabel?: string;
   /** 단가를 볼 수 없는 방문자(비로그인·미승인 회원)에게 '가격문의' 대신 안내 문구를 보여 준다 */
   approvedOnlyNotice?: boolean;
 }) {
@@ -56,7 +61,7 @@ export default function ProductCard({
         {price != null ? (
           <p className="mb-3">
             <span className="text-lg font-bold text-primary">{price.toLocaleString()}원</span>
-            <span className="text-xs text-text-muted ml-1.5">EA · 업체 단가 · VAT 별도</span>
+            <span className="text-xs text-text-muted ml-1.5">EA · {priceLabel} · VAT 별도</span>
           </p>
         ) : approvedOnlyNotice ? (
           <p className="text-xs text-text-muted mb-3">단가는 승인된 업체에만 표시됩니다</p>

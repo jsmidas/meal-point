@@ -23,6 +23,19 @@ export interface CompanyPricing {
 }
 
 /**
+ * 목록 카드에 넘길 단가. 승인 업체는 적용 단가, 관리자는 기본 단가, 그 밖에는 없음.
+ * (승인 업체인데 단가가 0 인 상품은 기본 단가로 채우지 않고 '가격문의'로 둔다)
+ */
+export function cardPrice(
+  pricing: CompanyPricing,
+  product: { id: string; basePrice?: number | null },
+): { price: number | null; priceLabel: string } {
+  const isAdmin = pricing.canSeePrice && !pricing.isApprovedCompany;
+  if (isAdmin) return { price: product.basePrice && product.basePrice > 0 ? product.basePrice : null, priceLabel: "기본 단가" };
+  return { price: pricing.prices[product.id] ?? null, priceLabel: "업체 단가" };
+}
+
+/**
  * 홈페이지(상품 목록·상세)에서 로그인 상태와 승인 업체 단가를 가져온다.
  * 단가는 서버(/api/portal/products)가 세션의 거래처 기준으로 확정해 준다.
  */
