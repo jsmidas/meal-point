@@ -1,4 +1,6 @@
 import { unstable_cache } from "next/cache";
+import type { NextRequest } from "next/server";
+import { SESSION_COOKIE, verifySession } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PUBLIC_PRODUCT_COLUMNS, isPublished, type PublicProduct } from "@/lib/public-data";
 
@@ -34,6 +36,18 @@ export function publicCacheTagFor(table: string): string | null {
 
 /** 공개 응답은 CDN·브라우저에 저장하지 않는다 — 저장해 두면 서버 캐시를 비워도 옛 응답이 나간다 */
 export const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
+
+/**
+ * 단가는 로그인한 사람에게만 내보낸다. 로그인하지 않은 요청이면 selling_price 를 지운 사본을 돌려준다.
+ * 화면에서만 가리면 응답을 열어 보는 것으로 단가를 알 수 있으므로 서버에서 뺀다.
+ */
+export async function isLoggedInRequest(request: NextRequest): Promise<boolean> {
+  return !!(await verifySession(request.cookies.get(SESSION_COOKIE)?.value));
+}
+
+export function withoutPrice<T extends PublicProduct>(product: T): T {
+  return { ...product, selling_price: null };
+}
 
 export interface PublicProductList {
   products: PublicProduct[];
