@@ -103,8 +103,7 @@ export default function ProductDetailPage() {
   const companyPrice: number | null = pricing.prices[product.id] ?? null;
   // 단가는 승인된 업체(와 관리자)에게만 보인다 — 서버도 그 밖의 요청에는 selling_price 를 비워서 보낸다
   const loggedIn = !pricing.loading && pricing.auth.authenticated;
-  const role = pricing.auth.role;
-  const canSeePrice = loggedIn && (pricing.isApprovedCompany || role === "admin" || role === "super_admin");
+  const canSeePrice = pricing.canSeePrice;
   const approvalPending = loggedIn && pricing.auth.approval_status === "pending";
   const basePrice = Number(product.selling_price) || 0;
   const boxQty = product.box_quantity ?? 1;

@@ -18,6 +18,8 @@ export interface CompanyPricing {
   /** 승인된 업체일 때만 채워진다: 상품 id → 적용 단가 */
   prices: Record<string, number>;
   isApprovedCompany: boolean;
+  /** 단가를 볼 수 있는 사람(승인 업체·관리자)인지. 확인이 끝나기 전에는 false */
+  canSeePrice: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function useCompanyPricing(): CompanyPricing {
     auth: { authenticated: false },
     prices: {},
     isApprovedCompany: false,
+    canSeePrice: false,
   });
 
   useEffect(() => {
@@ -47,7 +50,10 @@ export function useCompanyPricing(): CompanyPricing {
             for (const p of data.products as { id: string; price: number }[]) if (p.price > 0) prices[p.id] = p.price;
           }
         }
-        if (alive) setState({ loading: false, auth, prices, isApprovedCompany: approved });
+        if (alive) {
+          const isAdmin = !!auth.authenticated && (auth.role === "admin" || auth.role === "super_admin");
+          setState({ loading: false, auth, prices, isApprovedCompany: approved, canSeePrice: approved || isAdmin });
+        }
       } catch {
         if (alive) setState((s) => ({ ...s, loading: false }));
       }

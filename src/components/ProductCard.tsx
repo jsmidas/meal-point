@@ -14,11 +14,14 @@ export default function ProductCard({
   product,
   contactHref = "#contact",
   price,
+  approvedOnlyNotice = false,
 }: {
   product: ProductCardItem;
   contactHref?: string;
   /** 승인된 업체에만 전달되는 적용 단가(EA, 부가세 별도) */
   price?: number | null;
+  /** 단가를 볼 수 없는 방문자(비로그인·미승인 회원)에게 '가격문의' 대신 안내 문구를 보여 준다 */
+  approvedOnlyNotice?: boolean;
 }) {
   const Card = (
     <div className="group rounded-2xl border border-border bg-bg-card overflow-hidden hover:border-border-light hover:bg-bg-card-hover transition-all h-full">
@@ -55,6 +58,8 @@ export default function ProductCard({
             <span className="text-lg font-bold text-primary">{price.toLocaleString()}원</span>
             <span className="text-xs text-text-muted ml-1.5">EA · 업체 단가 · VAT 별도</span>
           </p>
+        ) : approvedOnlyNotice ? (
+          <p className="text-xs text-text-muted mb-3">단가는 승인된 업체에만 표시됩니다</p>
         ) : (
           <p className="text-sm text-text-muted mb-3">가격문의</p>
         )}

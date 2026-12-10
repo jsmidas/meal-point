@@ -195,7 +195,7 @@ export default function Catalog() {
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {visible.map((product) => (
-              <ProductCard key={product.id} product={product} contactHref="/#contact" price={pricing.prices[product.id] ?? null} />
+              <ProductCard key={product.id} product={product} contactHref="/#contact" price={pricing.prices[product.id] ?? null} approvedOnlyNotice={!pricing.loading && !pricing.canSeePrice} />
             ))}
           </div>
 
