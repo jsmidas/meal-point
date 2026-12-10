@@ -107,12 +107,12 @@ export default function Products() {
             <p className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/10 text-amber-400 text-sm font-medium">
               승인 대기 중 — 승인되면 상품마다 단가가 표시됩니다
             </p>
-          ) : !pricing.loading ? (
+          ) : !pricing.loading && !pricing.canSeePrice ? (
             <Link
               href={pricing.auth.authenticated ? "/account" : "/register"}
               className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/40 bg-primary/5 text-primary text-sm font-semibold hover:bg-primary/15 transition-colors"
             >
-              회원가입 시 단가 확인 가능 →
+              업체 승인 후 단가 확인 가능 →
             </Link>
           ) : null}
         </div>
