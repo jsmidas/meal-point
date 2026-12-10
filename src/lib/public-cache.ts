@@ -38,11 +38,14 @@ export function publicCacheTagFor(table: string): string | null {
 export const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 /**
- * 단가는 로그인한 사람에게만 내보낸다. 로그인하지 않은 요청이면 selling_price 를 지운 사본을 돌려준다.
+ * 단가는 승인된 업체(거래처가 연결된 계정)와 관리자에게만 내보낸다. 그 밖의 요청에는 selling_price 를 지운 사본을 돌려준다.
  * 화면에서만 가리면 응답을 열어 보는 것으로 단가를 알 수 있으므로 서버에서 뺀다.
  */
-export async function isLoggedInRequest(request: NextRequest): Promise<boolean> {
-  return !!(await verifySession(request.cookies.get(SESSION_COOKIE)?.value));
+export async function canSeePrice(request: NextRequest): Promise<boolean> {
+  const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!session) return false;
+  if (session.role === "admin" || session.role === "super_admin") return true;
+  return session.role === "company" && !!session.company_id;
 }
 
 export function withoutPrice<T extends PublicProduct>(product: T): T {

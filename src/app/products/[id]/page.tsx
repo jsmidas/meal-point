@@ -101,8 +101,11 @@ export default function ProductDetailPage() {
   }
 
   const companyPrice: number | null = pricing.prices[product.id] ?? null;
-  // 단가는 로그인한 사람에게만 보인다 — 서버도 로그인하지 않은 요청에는 selling_price 를 비워서 보낸다
+  // 단가는 승인된 업체(와 관리자)에게만 보인다 — 서버도 그 밖의 요청에는 selling_price 를 비워서 보낸다
   const loggedIn = !pricing.loading && pricing.auth.authenticated;
+  const role = pricing.auth.role;
+  const canSeePrice = loggedIn && (pricing.isApprovedCompany || role === "admin" || role === "super_admin");
+  const approvalPending = loggedIn && pricing.auth.approval_status === "pending";
   const basePrice = Number(product.selling_price) || 0;
   const boxQty = product.box_quantity ?? 1;
   const keyPoints = (page.key_points || []) as KeyPoint[];
@@ -145,30 +148,45 @@ export default function ProductDetailPage() {
           </div>
         )}
         {/* Price (히어로 바로 아래) */}
-        {!pricing.loading && !loggedIn && (
+        {!pricing.loading && !canSeePrice && (
           <div className="py-10 px-6 border-t border-border">
             <div className="max-w-6xl mx-auto">
               <div className="inline-flex flex-wrap items-center gap-x-6 gap-y-3 px-8 py-6 rounded-2xl border border-border bg-bg-card">
                 <div>
-                  <p className="text-base font-semibold text-text-primary">단가는 로그인 후 확인하실 수 있습니다</p>
-                  <p className="text-xs text-text-muted mt-1">회원가입 후 승인되면 업체 단가가 표시됩니다.</p>
+                  <p className="text-base font-semibold text-text-primary">단가는 승인된 업체에만 표시됩니다</p>
+                  <p className={`text-xs mt-1 ${approvalPending ? "text-amber-400" : "text-text-muted"}`}>
+                    {!loggedIn
+                      ? "회원가입 후 업체 승인을 받으면 단가를 확인하실 수 있습니다."
+                      : approvalPending
+                        ? "업체 승인 대기 중입니다. 승인되면 단가가 표시됩니다."
+                        : "사업자등록증을 올리고 업체 승인을 요청해 주세요."}
+                  </p>
                 </div>
-                <div className="flex items-center gap-3">
+                {!loggedIn ? (
+                  <div className="flex items-center gap-3">
+                    <Link
+                      href={`/login?next=${encodeURIComponent(`/products/${product.id}`)}`}
+                      className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-primary text-bg-dark text-sm font-semibold hover:bg-primary-dark transition-colors"
+                    >
+                      로그인
+                    </Link>
+                    <Link href="/register" className="text-sm text-primary hover:underline">
+                      회원가입 →
+                    </Link>
+                  </div>
+                ) : !approvalPending ? (
                   <Link
-                    href={`/login?next=${encodeURIComponent(`/products/${product.id}`)}`}
+                    href="/account"
                     className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-primary text-bg-dark text-sm font-semibold hover:bg-primary-dark transition-colors"
                   >
-                    로그인
+                    업체 승인 요청
                   </Link>
-                  <Link href="/register" className="text-sm text-primary hover:underline">
-                    회원가입 →
-                  </Link>
-                </div>
+                ) : null}
               </div>
             </div>
           </div>
         )}
-        {loggedIn && (basePrice > 0 || companyPrice != null) && (
+        {canSeePrice && (basePrice > 0 || companyPrice != null) && (
           <div className="py-10 px-6 border-t border-border">
             <div className="max-w-6xl mx-auto">
               <div className={`inline-flex flex-wrap items-end gap-6 px-8 py-6 rounded-2xl border bg-bg-card ${companyPrice != null ? "border-emerald-400/40" : "border-border"}`}>
@@ -210,14 +228,6 @@ export default function ProductDetailPage() {
                           {(basePrice * boxQty).toLocaleString()}<span className="text-sm font-medium text-text-secondary ml-1">원</span>
                         </p>
                       </div>
-                    )}
-                    {pricing.auth.role === "member" && pricing.auth.approval_status === "pending" && (
-                      <p className="text-[11px] text-amber-400">※ 업체 승인 대기 중입니다. 승인되면 업체 단가가 표시됩니다.</p>
-                    )}
-                    {pricing.auth.role === "member" && pricing.auth.approval_status !== "pending" && (
-                      <Link href="/account" className="text-[11px] text-primary hover:underline">
-                        ※ 사업자등록증을 올리고 업체 승인을 요청하면 업체 단가가 표시됩니다 →
-                      </Link>
                     )}
                   </>
                 )}

@@ -17,7 +17,7 @@ export interface PublicProduct {
   category: string;
   unit: string;
   box_quantity: number;
-  /** 로그인하지 않은 방문자에게는 null 로 나간다 (단가는 로그인 후에만 공개) */
+  /** 승인된 업체·관리자가 아니면 null 로 나간다 (단가는 승인된 업체에만 공개) */
   selling_price: number | null;
   description: string | null;
   image_url: string | null;

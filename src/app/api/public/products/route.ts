@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { NO_STORE_HEADERS, getPublicProductList, isLoggedInRequest, withoutPrice } from "@/lib/public-cache";
+import { NO_STORE_HEADERS, getPublicProductList, canSeePrice, withoutPrice } from "@/lib/public-cache";
 
 export const runtime = "nodejs";
 
@@ -12,8 +12,8 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   try {
     const list = await getPublicProductList();
-    // 단가는 로그인한 사람에게만 내보낸다
-    const body = (await isLoggedInRequest(request)) ? list : { ...list, products: list.products.map(withoutPrice) };
+    // 단가는 승인된 업체·관리자에게만 내보낸다
+    const body = (await canSeePrice(request)) ? list : { ...list, products: list.products.map(withoutPrice) };
     return NextResponse.json(body, { headers: NO_STORE_HEADERS });
   } catch (err) {
     console.error("[public/products] 상품 조회 실패", err instanceof Error ? err.message : err);
