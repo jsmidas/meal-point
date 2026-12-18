@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { ClipboardList, LogOut, PlusCircle } from "lucide-react";
 
 const tabs = [
@@ -17,7 +17,6 @@ export default function PortalNav({
   userName: string | null;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
 
   const isActive = (href: string) =>
     href === "/portal" ? pathname === "/portal" : pathname.startsWith(href);
@@ -28,7 +27,9 @@ export default function PortalNav({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "logout" }),
     });
-    router.push("/login");
+    // 화면을 새로 받아, 로그인 상태에서 미리 받아 둔 이동 결과가 남지 않게 한다
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 일부러 전체 새로고침 이동
+    window.location.assign("/login");
   }
 
   return (

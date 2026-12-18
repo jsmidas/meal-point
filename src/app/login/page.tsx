@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState, useSyncExternalStore } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { homeForRole } from "@/lib/auth/roles";
 import { safeNextPath } from "@/lib/auth/safe-next";
@@ -57,7 +57,6 @@ export default function LoginPage() {
 }
 
 function LoginForm({ saved }: { saved: SavedLogin | null }) {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [id, setId] = useState(saved?.id || "");
@@ -108,7 +107,10 @@ function LoginForm({ saved }: { saved: SavedLogin | null }) {
       if (data.ok) {
         saveLoginChoice();
         // 거래처(company)는 로그인 후 메인페이지로 — 거기서 "주문하기"로 포털 진입
-        router.push(safeNext ?? homeForRole(data.role));
+        // 화면을 새로 받는다 — 로그인 전에 미리 받아 둔 이동 결과(예: /admin → /login 으로 되돌림)가
+        // 브라우저에 남아 있으면 로그인 직후 다시 로그인 화면으로 튕긴다
+        window.location.assign(safeNext ?? homeForRole(data.role));
+        return;
       } else {
         setSubmitError(data.error || "로그인에 실패했습니다.");
       }

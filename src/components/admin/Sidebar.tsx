@@ -28,7 +28,6 @@ import {
   History,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 const navItems = [
@@ -55,7 +54,6 @@ const navItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pendingPortalCount, setPendingPortalCount] = useState(0);
   const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
@@ -86,7 +84,9 @@ export default function Sidebar() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "logout" }),
     });
-    router.push("/login");
+    // 화면을 새로 받아, 로그인 상태에서 미리 받아 둔 이동 결과가 남지 않게 한다
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 일부러 전체 새로고침 이동
+    window.location.assign("/login");
   }
 
   const isActive = (href: string) =>

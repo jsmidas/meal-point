@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Menu, X, LogOut, BadgeCheck, Clock } from "lucide-react";
 import { isAdminRole } from "@/lib/auth/roles";
 
@@ -15,7 +14,6 @@ const navLinks = [
 ];
 
 export default function Header() {
-  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [auth, setAuth] = useState<{
@@ -56,8 +54,10 @@ export default function Header() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "logout" }),
     });
-    setAuth({ authenticated: false });
-    router.push("/");
+    // 화면을 새로 받는다 — 로그인 상태에서 미리 받아 둔 이동 결과(예: /login → 홈으로 되돌림)가
+    // 브라우저에 남아 있으면, 로그아웃 뒤 '로그인' 버튼이 그 낡은 결과를 따라가 먹히지 않는다
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 일부러 전체 새로고침 이동
+    window.location.assign("/");
   }
 
   const displayName = isAdminRole(auth.role) ? "관리자" : auth.name || "회원";
@@ -150,8 +150,10 @@ export default function Header() {
               {link.label}
             </a>
           ))}
+          {/* /login·/register 는 로그인 여부에 따라 서버가 다른 곳으로 돌려보내므로 미리 받아 두지 않는다 */}
           <Link
             href={orderHref}
+            prefetch={false}
             className="text-sm px-5 py-2 rounded-full bg-primary text-bg-dark font-semibold hover:bg-primary-dark transition-colors"
           >
             주문하기
@@ -182,12 +184,14 @@ export default function Header() {
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
+                prefetch={false}
                 className="text-sm px-4 py-2 rounded-full border border-border text-text-secondary hover:text-primary hover:border-primary transition-colors"
               >
                 로그인
               </Link>
               <Link
                 href="/register"
+                prefetch={false}
                 className="text-sm px-4 py-2 rounded-full border border-primary/40 text-primary hover:bg-primary/10 transition-colors"
               >
                 회원가입
@@ -221,6 +225,7 @@ export default function Header() {
           ))}
           <Link
             href={orderHref}
+            prefetch={false}
             className="block my-2 py-3 text-center rounded-full bg-primary text-bg-dark font-semibold hover:bg-primary-dark transition-colors"
             onClick={() => setMobileOpen(false)}
           >
@@ -262,6 +267,7 @@ export default function Header() {
           ) : (
             <Link
               href="/login"
+              prefetch={false}
               className="block py-3 text-text-secondary hover:text-primary transition-colors"
               onClick={() => setMobileOpen(false)}
             >
@@ -271,6 +277,7 @@ export default function Header() {
           {!auth.authenticated && (
             <Link
               href="/register"
+              prefetch={false}
               className="block py-3 text-primary hover:underline"
               onClick={() => setMobileOpen(false)}
             >
