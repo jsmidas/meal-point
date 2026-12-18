@@ -1,4 +1,5 @@
 import Sidebar from "@/components/admin/Sidebar";
+import LoginHealthBanner from "@/components/admin/LoginHealthBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,10 @@ export default function AdminLayout({
       <div className="print:hidden">
         <Sidebar />
       </div>
-      <main className="flex-1 p-6 lg:p-8 overflow-auto print:p-0">{children}</main>
+      <main className="flex-1 p-6 lg:p-8 overflow-auto print:p-0">
+        <LoginHealthBanner />
+        {children}
+      </main>
     </div>
   );
 }

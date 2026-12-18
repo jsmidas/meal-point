@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SESSION_COOKIE, signSession, sessionCookieOptions } from "@/lib/auth/session";
 import { memberSessionRole } from "@/lib/auth/roles";
 import { safeNextOr } from "@/lib/auth/safe-next";
+import { recordSocialLogin } from "@/lib/auth/social-health";
 
 export interface SocialMember {
   id: string;
@@ -128,8 +129,10 @@ export function oauthBaseUrl(request: NextRequest): string {
 /**
  * 제공자 인증 화면으로 보내는 응답을 만든다.
  * state 쿠키를 심고, ?next= 가 안전한 내부 경로면 보존한다(없으면 이전 시도의 값이 남지 않게 지운다).
+ * 시도를 기록해 둔다 — 제공자 설정이 어긋나면 사용자가 돌아오지 못하므로, 이 기록이 유일한 흔적이다.
  */
-export function startOAuthRedirect(request: NextRequest, authUrl: URL, stateCookie: string, state: string) {
+export async function startOAuthRedirect(request: NextRequest, authUrl: URL, stateCookie: string, state: string) {
+  await recordSocialLogin(request, stateCookie, "start");
   const response = NextResponse.redirect(authUrl.toString());
   response.cookies.set(stateCookie, state, oauthCookieOptions(OAUTH_COOKIE_MAX_AGE));
   const nextPath = safeNextOr(new URL(request.url).searchParams.get("next"));
@@ -156,7 +159,9 @@ function clearOAuthCookies(response: NextResponse, stateCookie: string) {
  * 기본은 /login. 체험 신청(/trial)에서 시작한 경우에는 그 화면이 오류를 직접 안내하므로 그리로 돌려보낸다
  * — /login 으로 보내면 이미 관리자로 로그인된 사용자는 관리자 화면으로 튕겨 혼란스럽다.
  */
-export function oauthErrorRedirect(request: NextRequest, stateCookie: string, code: string) {
+export async function oauthErrorRedirect(request: NextRequest, stateCookie: string, code: string) {
+  // 우리가 시작한 흐름(state 쿠키가 있음)의 결과만 남긴다 — 콜백 주소를 직접 두드리는 요청이 기록을 흐리지 않게
+  if (request.cookies.get(stateCookie)?.value) await recordSocialLogin(request, stateCookie, "fail", { code });
   const next = oauthNextPath(request);
   const target = new URL(next === "/trial" || next.startsWith("/trial?") ? "/trial" : "/login", request.url);
   target.searchParams.set("error", code);
@@ -167,6 +172,9 @@ export function oauthErrorRedirect(request: NextRequest, stateCookie: string, co
 
 /** 로그인 성공: 세션을 발급하고 복귀 경로로 보낸다(임시 쿠키 정리 포함). */
 export async function oauthSuccessRedirect(request: NextRequest, stateCookie: string, member: SocialMember) {
+  await recordSocialLogin(request, stateCookie, "success", {
+    member: { id: member.id, name: member.name, role: memberSessionRole(member) },
+  });
   const response = await createAuthResponse(member, new URL(oauthNextPath(request), request.url).toString());
   clearOAuthCookies(response, stateCookie);
   return response;

@@ -28,6 +28,7 @@ type Row = Record<string, unknown>;
 
 const TABLE_LABELS: Record<string, string> = {
   auth: "로그인",
+  social_login: "소셜 로그인",
   inventory_logs: "입출고(입고·판매·자가소비)",
   inventory: "재고",
   sale_checks: "판매 확인",
@@ -61,6 +62,9 @@ const ACTION_LABELS: Record<string, string> = {
   delete: "삭제",
   upsert: "저장",
   login: "로그인",
+  start: "시도",
+  success: "성공",
+  fail: "실패",
   create: "계정 발급",
   reset_password: "비밀번호 초기화",
   toggle_active: "활성/비활성",
@@ -153,6 +157,13 @@ export default function AuditPage() {
   /** 한 줄 요약: 대상 행의 핵심 정보 */
   function summary(log: AuditRow): string {
     if (log.table_name === "auth") return `${log.actor_name || log.actor_login || ""} 로그인`;
+    if (log.table_name === "social_login") {
+      const provider = { kakao: "카카오", naver: "네이버", google: "구글" }[log.record_id || ""] || log.record_id || "";
+      if (log.action === "start") return `${provider} 로그인 시작 (완료되면 '성공' 기록이 이어집니다)`;
+      if (log.action === "success") return `${log.actor_name || ""} ${provider} 로그인`;
+      const code = (rows(log.after_data)[0]?.code as string | undefined) || "";
+      return `${provider} 로그인 실패${code ? ` (${code})` : ""}`;
+    }
     const after = rows(log.after_data);
     const before = rows(log.before_data);
     const r = after[0] || before[0];
@@ -318,7 +329,7 @@ export default function AuditPage() {
                         <tr className="border-b border-border bg-bg-dark/60">
                           <td />
                           <td colSpan={5} className="px-4 py-3">
-                            {log.table_name === "auth" ? (
+                            {log.table_name === "auth" || log.table_name === "social_login" ? (
                               <p className="text-xs text-text-muted">IP {log.ip || "-"}</p>
                             ) : diff.length === 0 ? (
                               <p className="text-xs text-text-muted">상세 내용 없음 {log.record_id && `(id ${log.record_id})`}</p>
