@@ -56,7 +56,7 @@
 1. 제품 설정 → 카카오 로그인 → **활성화 ON**
 2. **로그인 리다이렉트 URI**에 아래 2개 등록:
    ```
-   https://meal-point-ochre.vercel.app/api/auth/kakao?action=callback
+   https://www.mealpoint.co.kr/api/auth/kakao?action=callback
    http://localhost:3000/api/auth/kakao?action=callback
    ```
 
@@ -71,7 +71,7 @@
 쓰려면 Google Cloud Console에서 OAuth 클라이언트를 만들고 아래를 등록합니다.
 - 승인된 리디렉션 URI:
   ```
-  https://meal-point-ochre.vercel.app/api/auth/google?action=callback
+  https://www.mealpoint.co.kr/api/auth/google?action=callback
   http://localhost:3000/api/auth/google?action=callback
   ```
 - 환경변수: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
@@ -105,8 +105,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
 
 # 사이트 주소 / OAuth 콜백 도메인 고정
-NEXT_PUBLIC_SITE_URL=https://meal-point-ochre.vercel.app
-NEXTAUTH_URL=https://meal-point-ochre.vercel.app   # 로컬에서 localhost 테스트만 한다면 생략 가능(요청 도메인 사용)
+NEXT_PUBLIC_SITE_URL=https://www.mealpoint.co.kr
+NEXTAUTH_URL=https://www.mealpoint.co.kr   # 로컬에서 localhost 테스트만 한다면 생략 가능(요청 도메인 사용)
 
 # 카카오 로그인 (필수)
 KAKAO_CLIENT_ID=...          # "밀포인트 웹" REST API 키
